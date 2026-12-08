@@ -11,7 +11,10 @@ export function isRemoteCloudHost() {
 }
 
 function resolveApiBase() {
-  if (ENV_API_BASE) return ENV_API_BASE.replace(/\/+$/, '');
+  if (ENV_API_BASE) {
+    const clean = ENV_API_BASE.replace(/\/+$/, '');
+    return clean.endsWith('/api') ? clean : `${clean}/api`;
+  }
   if (typeof window === 'undefined') return '/api';
   const { protocol, host } = window.location;
   if (!host || protocol === 'file:') {

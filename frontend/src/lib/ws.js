@@ -7,6 +7,15 @@ const HISTORY_LIMIT = 500;
 const BACKEND_FALLBACK_HOST = '127.0.0.1:8000';
 
 function resolveWsUrl() {
+  const envBase = import.meta.env?.VITE_API_BASE;
+  if (envBase) {
+    try {
+      const u = new URL(envBase);
+      const wsProto = u.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${wsProto}//${u.host}/ws`;
+    } catch {}
+  }
+
   const { protocol, host } = window.location;
 
   // Packaged Electron (file://) or any context with no host to proxy
