@@ -28,9 +28,14 @@ export function isCloudDemoActive() {
 }
 
 async function request(path, options = {}) {
-  if (_cloudDemoActive || isRemoteCloudHost()) {
+  const isCloud = isRemoteCloudHost();
+  const isAuthOrHealth = path === '/health' || path.startsWith('/auth/');
+
+  if (isCloud) {
     _cloudDemoActive = true;
-    return handleDemoRequest(path, options);
+    if (!isAuthOrHealth) {
+      return handleDemoRequest(path, options);
+    }
   }
 
   const token = typeof window !== 'undefined' ? sessionStorage.getItem('winsec_token') : null;

@@ -5,6 +5,7 @@ import {
   Search, Settings, ShieldCheck, LogOut, User, X,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { isCloudDemoActive } from '../lib/api';
 
 const NAV_GROUPS = [
   { label: 'Overview', items: [
@@ -136,7 +137,11 @@ export default function Sidebar({ open, onClose }) {
               <DetailRow label="Role" value={user.role} accent="text-glow-blue" />
               <DetailRow label="Account ID" value={`#${user.id}`} />
               <DetailRow label="Created" value={user.created_at ? new Date(user.created_at * 1000).toLocaleString() : 'Active'} />
-              <DetailRow label="Session" value="Authenticated (SQLite PBKDF2-SHA256)" accent="text-glow-green" />
+              <DetailRow
+                label="Session"
+                value={isCloudDemoActive() ? 'Authenticated (Cloud Postgres)' : 'Authenticated (Local SQLite)'}
+                accent="text-glow-green"
+              />
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <button onClick={() => setShowProfile(false)} className="btn-ghost text-xs">Close</button>

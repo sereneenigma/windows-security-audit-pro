@@ -17,9 +17,15 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [apiOnline, setApiOnline] = useState(null);
+  const [cloudDbState, setCloudDbState] = useState(null);
 
   useEffect(() => {
-    api.health().then(() => setApiOnline(true)).catch(() => setApiOnline(false));
+    api.health()
+      .then((res) => {
+        setApiOnline(true);
+        if (res?.database) setCloudDbState(res.database);
+      })
+      .catch(() => setApiOnline(false));
   }, []);
 
   const handleSubmit = async (e) => {
@@ -172,10 +178,32 @@ export default function LoginPage() {
         )}
 
         <div className="mt-5 pt-4 border-t border-[var(--glass-border)] flex items-center justify-between font-mono text-[11px]">
-          <span className="text-dim">{isCloudDemoActive() ? 'Cloud Demo Mode (Sample Data)' : 'Local SQLite Auth (PBKDF2-SHA256)'}</span>
-          <span className={`flex items-center gap-1 ${apiOnline ? (isCloudDemoActive() ? 'text-glow-blue' : 'text-glow-green') : 'text-glow-red'}`}>
+          <span className="text-dim">
+            {isCloudDemoActive()
+              ? cloudDbState === 'postgres'
+                ? 'Cloud Postgres Auth (PBKDF2-SHA256)'
+                : 'Cloud DB: Connect Neon in Vercel Storage'
+              : 'Local SQLite Auth (PBKDF2-SHA256)'}
+          </span>
+          <span className={`flex items-center gap-1 ${
+            apiOnline
+              ? cloudDbState === 'not-configured'
+                ? 'text-glow-orange'
+                : isCloudDemoActive()
+                  ? 'text-glow-blue'
+                  : 'text-glow-green'
+              : 'text-glow-red'
+          }`}>
             {apiOnline ? <Wifi size={12} /> : <WifiOff size={12} />}
-            {apiOnline === null ? 'checking…' : isCloudDemoActive() ? 'Cloud Demo' : apiOnline ? 'API online' : 'API offline'}
+            {apiOnline === null
+              ? 'checking…'
+              : cloudDbState === 'not-configured'
+                ? 'DB not linked'
+                : isCloudDemoActive()
+                  ? 'Cloud API'
+                  : apiOnline
+                    ? 'API online'
+                    : 'API offline'}
           </span>
         </div>
       </motion.div>
