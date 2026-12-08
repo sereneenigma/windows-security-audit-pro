@@ -52,6 +52,14 @@ async function request(path, options = {}) {
   return data;
 }
 
+function _getDemoUsers() {
+  try {
+    return JSON.parse(localStorage.getItem('winsec_demo_users') || '[]');
+  } catch {
+    return [];
+  }
+}
+
 function handleDemoRequest(path, options = {}) {
   const body = options.body ? JSON.parse(options.body) : {};
   const token = 'demo-session-token';
@@ -61,33 +69,40 @@ function handleDemoRequest(path, options = {}) {
   }
   if (path === '/auth/login') {
     const u = (body.username || '').trim().toLowerCase();
-    const saved = sessionStorage.getItem('winsec_demo_user');
-    const customUser = saved ? JSON.parse(saved) : null;
     if (u === 'admin' && body.password === 'admin123') {
+      sessionStorage.setItem('winsec_demo_active_user', JSON.stringify(DEMO_USER));
       return { token, user: DEMO_USER };
     }
-    if (customUser && u === customUser.username && body.password === customUser.password) {
-      return { token, user: customUser.profile };
+    const found = _getDemoUsers().find((x) => x.username === u && x.password === body.password);
+    if (found) {
+      sessionStorage.setItem('winsec_demo_active_user', JSON.stringify(found.profile));
+      return { token, user: found.profile };
     }
-    throw new Error('Invalid username or password (Demo: use admin / admin123 or Create Account)');
+    throw new Error('Invalid username or password (In Cloud Demo, local SQLite PC accounts are not synced—use admin / admin123 or Create Account here)');
   }
   if (path === '/auth/register') {
     const u = (body.username || '').trim().toLowerCase();
     if (u.length < 3) throw new Error('Username must be at least 3 characters');
     if ((body.password || '').length < 6) throw new Error('Password must be at least 6 characters');
+    const existing = _getDemoUsers();
+    if (u === 'admin' || existing.some((x) => x.username === u)) {
+      throw new Error('Username already exists');
+    }
     const profile = {
-      id: 2,
+      id: existing.length + 2,
       username: u,
       full_name: (body.full_name || u).trim(),
       role: 'Security Analyst (Demo)',
       created_at: Math.floor(Date.now() / 1000),
     };
-    sessionStorage.setItem('winsec_demo_user', JSON.stringify({ username: u, password: body.password, profile }));
+    const next = [...existing, { username: u, password: body.password, profile }];
+    try { localStorage.setItem('winsec_demo_users', JSON.stringify(next)); } catch {}
+    sessionStorage.setItem('winsec_demo_active_user', JSON.stringify(profile));
     return { token, user: profile };
   }
   if (path === '/auth/me') {
-    const saved = sessionStorage.getItem('winsec_demo_user');
-    return { user: saved ? JSON.parse(saved).profile : DEMO_USER };
+    const saved = sessionStorage.getItem('winsec_demo_active_user');
+    return { user: saved ? JSON.parse(saved) : DEMO_USER };
   }
   if (path === '/auth/logout') {
     return { ok: true };
