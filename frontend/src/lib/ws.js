@@ -115,6 +115,16 @@ class WSClient {
   getHistory(event) {
     return this.history.get(event) || [];
   }
+
+  /** Emit a local event (used by Cloud Demo mode on static web deployments). */
+  emitLocal(event, payload) {
+    if (!this.history.has(event)) this.history.set(event, []);
+    const buf = this.history.get(event);
+    buf.push(payload);
+    if (buf.length > HISTORY_LIMIT) buf.shift();
+    const set = this.listeners.get(event);
+    if (set) set.forEach((fn) => fn(payload));
+  }
 }
 
 export const wsClient = new WSClient();

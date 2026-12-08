@@ -226,6 +226,31 @@ export const DEMO_SCAN = {
   },
 };
 
+export const DEMO_MODULES = {
+  users: { label: 'User Accounts', cmd: 'net user', findings: 4 },
+  admin_group: { label: 'Administrator Group', cmd: 'net localgroup administrators', findings: 0 },
+  firewall: { label: 'Windows Firewall', cmd: 'netsh advfirewall show allprofiles', findings: 0 },
+  defender: { label: 'Microsoft Defender', cmd: 'sc query WinDefend', findings: 0 },
+  open_ports: { label: 'Open Ports', cmd: 'netstat -ano', findings: 3 },
+  password_policy: { label: 'Password Policy', cmd: 'net accounts', findings: 2 },
+  processes: { label: 'Running Processes', cmd: 'tasklist /v /fo csv', findings: 0 },
+  scheduled_tasks: { label: 'Scheduled Tasks', cmd: 'schtasks /query /fo csv /v', findings: 1 },
+  startup: { label: 'Startup Programs', cmd: 'Get-CimInstance Win32_StartupCommand', findings: 0 },
+  shares: { label: 'Shared Folders', cmd: 'net share', findings: 0 },
+  software: { label: 'Installed Software', cmd: 'Registry Uninstall Inventory', findings: 0 },
+  arp_table: { label: 'ARP Table', cmd: 'arp -a', findings: 0 },
+  system_info: { label: 'System Info', cmd: 'systeminfo', findings: 0 },
+};
+
+export const DEMO_PROFILES = {
+  quick: ['users', 'admin_group', 'firewall', 'defender', 'open_ports', 'password_policy'],
+  deep: ['processes', 'scheduled_tasks', 'startup', 'shares', 'software', 'arp_table', 'system_info'],
+  full: [
+    'users', 'admin_group', 'firewall', 'defender', 'open_ports', 'password_policy',
+    'processes', 'scheduled_tasks', 'startup', 'shares', 'software', 'arp_table', 'system_info',
+  ],
+};
+
 export function getDemoDashboardSummary() {
   const counts = { critical: 0, high: 3, medium: 2, low: 5, info: 0 };
   const modules = {};

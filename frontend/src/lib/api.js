@@ -1,4 +1,8 @@
-import { DEMO_SCAN, DEMO_USER, buildDemoHtmlReport, getDemoDashboardSummary } from './demoData';
+import {
+  DEMO_MODULES, DEMO_PROFILES, DEMO_SCAN, DEMO_USER,
+  buildDemoHtmlReport, getDemoDashboardSummary,
+} from './demoData';
+import { wsClient } from './ws';
 
 const BACKEND_FALLBACK = 'http://127.0.0.1:8000';
 const ENV_API_BASE = import.meta.env?.VITE_API_BASE || '';
@@ -68,12 +72,99 @@ function _getDemoUsers() {
   }
 }
 
+const _demoScanTimers = new Map();
+
+function _startDemoScan(scanType) {
+  const modules = DEMO_PROFILES[scanType] || DEMO_PROFILES.quick;
+  const scanId = `demo_${Math.random().toString(16).slice(2, 10)}`;
+  const timerIds = [];
+  _demoScanTimers.set(scanId, timerIds);
+
+  const schedule = (ms, fn) => {
+    const id = setTimeout(fn, ms);
+    timerIds.push(id);
+  };
+
+  schedule(120, () => {
+    wsClient.emitLocal('scan:started', {
+      scan_id: scanId,
+      scan_type: scanType,
+      total_modules: modules.length,
+    });
+    wsClient.emitLocal('terminal', {
+      line: `[Cloud Demo] Starting simulated ${scanType} audit snapshot (${modules.length} modules)...`,
+    });
+  });
+
+  modules.forEach((mod, index) => {
+    const meta = DEMO_MODULES[mod] || { label: mod, cmd: mod, findings: 0 };
+    const startDelay = 250 + index * 550;
+    const doneDelay = startDelay + 420;
+
+    schedule(startDelay, () => {
+      wsClient.emitLocal('module:start', {
+        scan_id: scanId,
+        module: mod,
+        label: meta.label,
+        index: index + 1,
+        total: modules.length,
+      });
+      wsClient.emitLocal('terminal', { line: `Running (sample): ${meta.cmd}` });
+    });
+
+    schedule(doneDelay, () => {
+      const progress = Math.round(((index + 1) / modules.length) * 100);
+      wsClient.emitLocal('terminal', {
+        line: `Completed: ${meta.label} (${meta.findings} finding(s))`,
+      });
+      wsClient.emitLocal('module:done', {
+        scan_id: scanId,
+        module: mod,
+        status: 'completed',
+        finding_count: meta.findings,
+        progress,
+      });
+    });
+  });
+
+  const finishDelay = 250 + modules.length * 550 + 250;
+  schedule(finishDelay, () => {
+    _demoScanTimers.delete(scanId);
+    const totalFindings = modules.reduce((sum, m) => sum + (DEMO_MODULES[m]?.findings || 0), 0);
+    const score = scanType === 'quick' ? 57 : 54;
+    wsClient.emitLocal('terminal', {
+      line: `[Cloud Demo] Audit complete — sample score ${score}/100 (Fair), ${totalFindings} finding(s).`,
+    });
+    wsClient.emitLocal('scan:completed', {
+      scan_id: scanId,
+      overall_score: score,
+      overall_label: 'Fair',
+      counts: getDemoDashboardSummary().counts,
+      total_findings: totalFindings,
+    });
+  });
+
+  return { scan_id: scanId, status: 'running', modules };
+}
+
 function handleDemoRequest(path, options = {}) {
   const body = options.body ? JSON.parse(options.body) : {};
   const token = 'demo-session-token';
 
   if (path === '/health') {
     return { status: 'demo', service: 'Cloud Demo Snapshot (Static Vercel UI)' };
+  }
+  if (path === '/scan/start') {
+    return _startDemoScan(body.scan_type || 'quick');
+  }
+  if (path.startsWith('/scan/') && path.endsWith('/cancel')) {
+    const scanId = path.split('/')[2];
+    const ids = _demoScanTimers.get(scanId) || [];
+    ids.forEach((id) => clearTimeout(id));
+    _demoScanTimers.delete(scanId);
+    wsClient.emitLocal('terminal', { line: '[Cloud Demo] Scan cancelled by user.' });
+    wsClient.emitLocal('scan:cancelled', { scan_id: scanId });
+    return { scan_id: scanId, status: 'cancelling' };
   }
   if (path === '/auth/login') {
     const u = (body.username || '').trim().toLowerCase();
@@ -189,6 +280,24 @@ export function getDemoReportContent(fmt) {
     return [header, ...rows].join('\n');
   }
   return '';
+}
+
+export function downloadDemoReport(scanId, fmt) {
+  const mimeMap = {
+    html: 'text/html',
+    json: 'application/json',
+    csv: 'text/csv',
+  };
+  const content = getDemoReportContent(fmt);
+  if (!content) return false;
+  const blob = new Blob([content], { type: mimeMap[fmt] || 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `winsec-audit-demo-${scanId}.${fmt}`;
+  a.click();
+  URL.revokeObjectURL(url);
+  return true;
 }
 
 export const api = {

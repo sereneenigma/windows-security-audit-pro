@@ -6,7 +6,7 @@ import {
 import GlassCard from '../components/GlassCard';
 import ScoreGauge from '../components/ScoreGauge';
 import SeverityBadge from '../components/SeverityBadge';
-import { api, getDemoReportContent, isCloudDemoActive } from '../lib/api';
+import { api, downloadDemoReport, getDemoReportContent, isCloudDemoActive } from '../lib/api';
 
 const FORMATS = [
   { key: 'pdf', label: 'PDF', icon: FileText },
@@ -83,9 +83,22 @@ export default function Reports() {
                       <Eye size={13} /> View
                     </button>
                     {FORMATS.map(({ key, label, icon: Icon }) => (
-                      <a key={key} href={api.reportUrl(s.id, key)} className="btn-ghost !py-1.5 !px-2.5 text-[11px] flex items-center gap-1">
-                        <Icon size={12} /> {label}
-                      </a>
+                      isCloudDemoActive() ? (
+                        <button
+                          key={key}
+                          onClick={() => {
+                            if (key === 'pdf') openViewer(s.id);
+                            else downloadDemoReport(s.id, key);
+                          }}
+                          className="btn-ghost !py-1.5 !px-2.5 text-[11px] flex items-center gap-1"
+                        >
+                          <Icon size={12} /> {label}
+                        </button>
+                      ) : (
+                        <a key={key} href={api.reportUrl(s.id, key)} className="btn-ghost !py-1.5 !px-2.5 text-[11px] flex items-center gap-1">
+                          <Icon size={12} /> {label}
+                        </a>
+                      )
                     ))}
                   </div>
                 )}
@@ -208,13 +221,25 @@ function ReportViewerModal({ scanId, onClose }) {
 
           <div className="flex items-center gap-2 flex-wrap">
             {FORMATS.map(({ key, label }) => (
-              <a
-                key={key}
-                href={api.reportUrl(scanId, key)}
-                className="btn-ghost !py-1.5 !px-2.5 text-[11px] flex items-center gap-1"
-              >
-                <Download size={12} /> {label}
-              </a>
+              isCloudDemoActive() ? (
+                key !== 'pdf' && (
+                  <button
+                    key={key}
+                    onClick={() => downloadDemoReport(scanId, key)}
+                    className="btn-ghost !py-1.5 !px-2.5 text-[11px] flex items-center gap-1"
+                  >
+                    <Download size={12} /> {label}
+                  </button>
+                )
+              ) : (
+                <a
+                  key={key}
+                  href={api.reportUrl(scanId, key)}
+                  className="btn-ghost !py-1.5 !px-2.5 text-[11px] flex items-center gap-1"
+                >
+                  <Download size={12} /> {label}
+                </a>
+              )
             ))}
             <button onClick={onClose} className="btn-ghost !p-1.5" aria-label="Close preview">
               <X size={16} />
