@@ -1,0 +1,17 @@
+{
+  "name": "windows-security-audit-pro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows Security Audit Pro - read-only security auditing desktop app",
+  "scripts": {
+    "start": "node dev.js",
+    "dev": "node dev.js",
+    "dev:backend": "python -m uvicorn app.main:app --reload --port 8000 --app-dir backend",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:electron": "npm --prefix electron start",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm --prefix frontend run build",
+    "electron": "npm --prefix electron start",
+    "install:all": "npm --prefix frontend install && npm --prefix electron install"
+  }
+}
