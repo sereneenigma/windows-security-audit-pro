@@ -5,12 +5,23 @@ let _pool = null;
 let _schemaReady = false;
 
 export function getDatabaseUrl() {
-  return (
+  const direct =
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL ||
     process.env.POSTGRES_PRISMA_URL ||
-    ''
-  );
+    '';
+  if (direct) return direct;
+
+  for (const [key, val] of Object.entries(process.env)) {
+    if (
+      val &&
+      (key.endsWith('_DATABASE_URL') || key.endsWith('_POSTGRES_URL')) &&
+      (val.startsWith('postgres://') || val.startsWith('postgresql://'))
+    ) {
+      return val;
+    }
+  }
+  return '';
 }
 
 export function getPool() {
